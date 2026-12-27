@@ -1,12 +1,15 @@
 name: Lint and Security Scan
 
 on:
+  push:
+    branches:
+      - main
   pull_request:
     branches:
       - main
-    types: 
+    types:
       - opened
-      - synchronize 
+      - synchronize
       - reopened
 
 permissions:
