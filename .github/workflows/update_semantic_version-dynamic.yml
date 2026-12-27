@@ -56,7 +56,7 @@ jobs:
         github_token: ${{ secrets.GITHUB_TOKEN }}
 
     - name: Create Production Release
-      uses: ncipollo/release-action@v1
+      uses: ncipollo/release-action@v1.21.0
       id: release
       with:
         tag: ${{ steps.tag_version.outputs.new_tag }}
@@ -80,7 +80,25 @@ jobs:
         helm lint .
         helm package . --version ${{ steps.tag_version.outputs.new_tag }} --app-version ${{ steps.tag_version.outputs.new_tag }}
         helm inspect chart *.tgz
-        helm push *.tgz oci://ghcr.io/${{ github.repository_owner }}/helm-charts
+        # The GHCR OCI registry intermittently rejects the manifest upload of a
+        # chart with "failed to perform \"Tag\" on destination: sha256:...: not
+        # found" when another release pushes to the same repository at the same
+        # time. Retry before giving up, and verify the published version
+        # afterwards so a silently missing chart is caught here.
+        pushed=false
+        for attempt in 1 2 3 4; do
+          if helm push *.tgz oci://ghcr.io/${{ github.repository_owner }}/helm-charts; then
+            pushed=true
+            break
+          fi
+          echo "::warning::helm push attempt $attempt failed, retrying in 20 seconds"
+          sleep 20
+        done
+        if [ "$pushed" != "true" ]; then
+          echo "helm push failed after 4 attempts"
+          exit 1
+        fi
+        helm show chart oci://ghcr.io/${{ github.repository_owner }}/helm-charts/hub-and-spoke-dns-operator --version ${{ steps.tag_version.outputs.new_tag }}
 
     - name: Update Image Version in the related HelmChart values.yaml
       uses: fjogeleit/yaml-update-action@v0.17.0

@@ -17,6 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - scripts/helm-render-test.sh regression test for Helm value handling, wired into the Lint and Security Scan workflow
 
+### Changed
+- Lint and Security Scan now also runs on pushes to main, so the branch is linted and security scanned after every merge instead of only on pull requests
+- Release workflow: the Helm chart push is retried and the published version is verified afterwards, so a transient GHCR registry error no longer leaves a release without a chart
+- Release workflow: ncipollo/release-action pinned to v1.21.0
+
 
 ## [0.4.9] - 2026-06-01
 
